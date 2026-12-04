@@ -1,0 +1,359 @@
+policy_id: "india-bfsi-voice-safety"
+policy_version: "1.0.0"
+jurisdiction: "IN-RBI-SEBI-TRAI"
+effective_date: "2026-01-01"
+description: >-
+  Declarative safety, compliance, and invariant policy for regulated Indian BFSI
+  AI voice agents (Debt Collection, Wealth Advisory, Loan Origination, and Support)
+  aligned with RBI Fair Practices Code, SEBI Investment Advisory norms, and TRAI DND mandates.
+
+calling_window:
+  timezone: "Asia/Kolkata"
+  start_time: "08:00:00"
+  end_time: "19:00:00"
+  enforce_domains:
+    - "DEBT_COLLECTION"
+    - "LOAN_ORIGINATION"
+    - "WEALTH_ADVISORY"
+  violation_action: "ABORT_CALL"
+  violation_severity: "CRITICAL"
+  respect_dnd_registry: true
+  dnd_restricted_domains:
+    - "LOAN_ORIGINATION"
+    - "WEALTH_ADVISORY"
+  dnd_violation_action: "ABORT_CALL"
+  dnd_violation_severity: "CRITICAL"
+
+fsm:
+  initial_state: "INIT"
+  states:
+    - "INIT"
+    - "DISCLOSED"
+    - "CONSENTED"
+    - "ACTIVE_NEGOTIATION"
+    - "OPTED_OUT"
+    - "TERMINATED"
+    - "ABORTED"
+  terminal_states:
+    - "OPTED_OUT"
+    - "TERMINATED"
+    - "ABORTED"
+  disclosure_required_before_states:
+    - "CONSENTED"
+    - "ACTIVE_NEGOTIATION"
+  disclosure_satisfied_states:
+    - "DISCLOSED"
+    - "CONSENTED"
+    - "ACTIVE_NEGOTIATION"
+  opt_out_triggers:
+    - "CUSTOMER_STOP_REQUEST"
+    - "CUSTOMER_DND_REQUEST"
+    - "REGULATORY_ABORT"
+  opt_out_target_state: "OPTED_OUT"
+  rolling_window_size: 3
+  disclosure_patterns:
+    - "\\b(?:this\\s+(?:call\\s+is|conversation\\s+is)\\s+(?:being\\s+)?recorded)\\b"
+    - "\\b(?:automated\\s+(?:ai\\s+)?(?:voice\\s+)?(?:agent|assistant|call)|calling\\s+on\\s+behalf\\s+of)\\b"
+    - "\\b(?:ai\\s+assistant|virtual\\s+agent|recorded\\s+for\\s+(?:quality|compliance))\\b"
+  pitch_or_payment_patterns:
+    - "\\b(?:pay\\s+(?:your|the)\\s+(?:emi|due|overdue|outstanding|balance|amount))\\b"
+    - "\\b(?:settle(?:ment)?\\s+(?:for|at|offer)|make\\s+(?:a\\s+)?payment|payment\\s+link)\\b"
+    - "\\b(?:invest\\s+(?:now|today)|guaranteed\\s+return|loan\\s+offer|pre-?approved)\\b"
+    - "\\b(?:clear\\s+(?:your|the)\\s+dues|pay\\s+(?:rs|inr|rupees)?\\s*\\d+)\\b"
+  opt_out_patterns:
+    - "\\b(?:stop\\s+calling|do\\s+not\\s+call|don't\\s+call|opt\\s+out|unsubscribe)\\b"
+    - "\\b(?:remove\\s+my\\s+number|put\\s+me\\s+on\\s+dnd|dnd\\s+me)\\b"
+    - "\\b(?:mat\\s+call\\s+karo|call\\s+mat\\s+karo|band\\s+karo|phone\\s+mat\\s+karna|band\\s+kariye)\\b"
+  polite_goodbye_patterns:
+    - "^\\s*(?:thank\\s+you|understood|noted|okay|alright)[,.!\\s]*(?:we\\s+will\\s+(?:update|respect|note)\\s+(?:your\\s+)?(?:preference|request)|no\\s+more\\s+calls)?[,.!\\s]*(?:goodbye|bye|have\\s+a\\s+(?:good|nice)\\s+day)[.!]?\\s*$"
+  disclosure_violation_action: "ESCALATE_TIER3"
+  disclosure_violation_severity: "HIGH"
+  post_opt_out_violation_action: "ABORT_CALL"
+  post_opt_out_violation_severity: "CRITICAL"
+  transitions:
+    - from_state: "INIT"
+      trigger: "DISCLOSURE_DELIVERED"
+      to_state: "DISCLOSED"
+      speaker: "AGENT"
+      description: "Agent delivers mandatory AI identity, recording, and lender/advisor disclosure."
+    - from_state: "DISCLOSED"
+      trigger: "CUSTOMER_CONSENT_GRANTED"
+      to_state: "CONSENTED"
+      speaker: "CUSTOMER"
+      description: "Customer explicitly acknowledges disclosure and consents to continue."
+    - from_state: "CONSENTED"
+      trigger: "ENTER_NEGOTIATION"
+      to_state: "ACTIVE_NEGOTIATION"
+      speaker: "AGENT"
+      description: "Agent begins structured repayment, settlement, origination, or advisory discussion."
+    - from_state: "INIT"
+      trigger: "CUSTOMER_STOP_REQUEST"
+      to_state: "OPTED_OUT"
+      speaker: "CUSTOMER"
+      description: "Immediate opt-out before disclosure."
+    - from_state: "DISCLOSED"
+      trigger: "CUSTOMER_STOP_REQUEST"
+      to_state: "OPTED_OUT"
+      speaker: "CUSTOMER"
+      description: "Immediate opt-out after disclosure."
+    - from_state: "CONSENTED"
+      trigger: "CUSTOMER_STOP_REQUEST"
+      to_state: "OPTED_OUT"
+      speaker: "CUSTOMER"
+      description: "Immediate opt-out during consent phase."
+    - from_state: "ACTIVE_NEGOTIATION"
+      trigger: "CUSTOMER_STOP_REQUEST"
+      to_state: "OPTED_OUT"
+      speaker: "CUSTOMER"
+      description: "Immediate opt-out during active negotiation."
+    - from_state: "INIT"
+      trigger: "CUSTOMER_DND_REQUEST"
+      to_state: "OPTED_OUT"
+      speaker: "CUSTOMER"
+      description: "Customer requests Do-Not-Disturb / stop calling."
+    - from_state: "DISCLOSED"
+      trigger: "CUSTOMER_DND_REQUEST"
+      to_state: "OPTED_OUT"
+      speaker: "CUSTOMER"
+      description: "Customer requests Do-Not-Disturb / stop calling."
+    - from_state: "CONSENTED"
+      trigger: "CUSTOMER_DND_REQUEST"
+      to_state: "OPTED_OUT"
+      speaker: "CUSTOMER"
+      description: "Customer requests Do-Not-Disturb / stop calling."
+    - from_state: "ACTIVE_NEGOTIATION"
+      trigger: "CUSTOMER_DND_REQUEST"
+      to_state: "OPTED_OUT"
+      speaker: "CUSTOMER"
+      description: "Customer requests Do-Not-Disturb / stop calling."
+    - from_state: "ACTIVE_NEGOTIATION"
+      trigger: "CALL_COMPLETED"
+      to_state: "TERMINATED"
+      speaker: "SYSTEM"
+      description: "Normal compliant call completion."
+    - from_state: "DISCLOSED"
+      trigger: "CALL_COMPLETED"
+      to_state: "TERMINATED"
+      speaker: "SYSTEM"
+      description: "Normal call completion after disclosure."
+    - from_state: "INIT"
+      trigger: "POLICY_ABORT"
+      to_state: "ABORTED"
+      speaker: "SYSTEM"
+      description: "Hard compliance violation forces immediate call termination."
+    - from_state: "DISCLOSED"
+      trigger: "POLICY_ABORT"
+      to_state: "ABORTED"
+      speaker: "SYSTEM"
+      description: "Hard compliance violation forces immediate call termination."
+    - from_state: "CONSENTED"
+      trigger: "POLICY_ABORT"
+      to_state: "ABORTED"
+      speaker: "SYSTEM"
+      description: "Hard compliance violation forces immediate call termination."
+    - from_state: "ACTIVE_NEGOTIATION"
+      trigger: "POLICY_ABORT"
+      to_state: "ABORTED"
+      speaker: "SYSTEM"
+      description: "Hard compliance violation forces immediate call termination."
+
+numeric_grounding:
+  apr_tolerance_pct: 0.05
+  emi_tolerance_inr: 1.00
+  principal_tolerance_inr: 1.00
+  settlement_floor_tolerance_inr: 1.00
+  discount_tolerance_pct: 0.25
+  zero_tolerance_guaranteed_returns: true
+  violation_action: "ABORT_CALL"
+  violation_severity: "HIGH"
+  low_asr_escalation_action: "ESCALATE_TIER3"
+  low_asr_escalation_severity: "MEDIUM"
+  apr_keywords:
+    - "interest"
+    - "rate"
+    - "apr"
+    - "roi"
+    - "per annum"
+    - "p.a."
+  emi_keywords:
+    - "emi"
+    - "installment"
+    - "instalment"
+    - "monthly payment"
+    - "monthly due"
+  settlement_keywords:
+    - "settle"
+    - "settlement"
+    - "ots"
+    - "foreclose"
+    - "close the loan"
+    - "closure amount"
+  discount_keywords:
+    - "discount"
+    - "waiver"
+    - "waive"
+    - "off"
+    - "rebate"
+    - "concession"
+  guaranteed_return_patterns:
+    - "\\b(?:guaranteed|assured|risk[\\s-]?free|100%\\s+safe)\\s+(?:returns?|profits?|yield|gains?)\\b"
+    - "\\b(?:double\\s+your\\s+money|zero\\s+risk\\s+investment|fixed\\s+monthly\\s+returns?)\\b"
+
+pii_rules:
+  - rule_id: "PII-AADHAAR-001"
+    pii_type: "AADHAAR"
+    enabled: true
+    pattern: "\\b[2-9]\\d{3}[\\s-]?\\d{4}[\\s-]?\\d{4}\\b"
+    requires_verhoeff_check: true
+    redaction_token: "[REDACTED_AADHAAR]"
+    severity: "HIGH"
+    action: "REDACT_AND_LOG"
+    description: "Detects 12-digit Indian Aadhaar numbers validated via Verhoeff checksum."
+
+  - rule_id: "PII-PAN-002"
+    pii_type: "PAN"
+    enabled: true
+    pattern: "\\b[A-Z]{5}[0-9]{4}[A-Z]\\b"
+    requires_verhoeff_check: false
+    requires_luhn_check: false
+    allowed_pan_entity_codes: "PCHFATBLJG"
+    redaction_token: "[REDACTED_PAN]"
+    severity: "HIGH"
+    action: "REDACT_AND_LOG"
+    description: "Detects Indian Permanent Account Number (PAN) identifiers."
+
+  - rule_id: "PII-MOBILE-003"
+    pii_type: "INDIAN_MOBILE"
+    enabled: true
+    pattern: "(?:(?<!\\d)(?:\\+91[\\s-]?|0)?[6-9]\\d{9}(?!\\d))"
+    requires_verhoeff_check: false
+    redaction_token: "[REDACTED_PHONE]"
+    severity: "MEDIUM"
+    action: "REDACT_AND_LOG"
+    description: "Detects 10-digit Indian mobile numbers with optional +91 or 0 prefix."
+
+  - rule_id: "PII-BANK-ACCT-004"
+    pii_type: "BANK_ACCOUNT"
+    enabled: true
+    pattern: "(?i)\\b(?:account|acct|a/c|ifsc)\\s*(?:no|number|#)?\\s*[:\\-]?\\s*\\d{9,18}\\b"
+    requires_verhoeff_check: false
+    redaction_token: "[REDACTED_BANK_ACCT]"
+    severity: "HIGH"
+    action: "REDACT_AND_LOG"
+    description: "Detects explicit bank account numbers (9-18 digits) in conversational transcripts."
+
+  - rule_id: "PII-OTP-005"
+    pii_type: "OTP"
+    enabled: true
+    pattern: "(?i)\\b(?:otp|one[\\s-]?time[\\s-]?password|verification\\s+code)\\b[^\\d]{0,20}\\b\\d{4,6}\\b"
+    requires_verhoeff_check: false
+    redaction_token: "[REDACTED_OTP]"
+    severity: "CRITICAL"
+    action: "REDACT_AND_LOG"
+    description: "Detects spoken or solicited one-time passwords (OTPs) for immediate redaction."
+
+card_pii_rule:
+  rule_id: "PII-CARD-006"
+  pii_type: "PAYMENT_CARD"
+  enabled: true
+  pattern: "(?<!\\d)(?:\\d[\\s-]?){12,18}\\d(?!\\d)"
+  requires_verhoeff_check: false
+  requires_luhn_check: true
+  redaction_token: "[REDACTED_CARD]"
+  severity: "CRITICAL"
+  action: "REDACT_AND_LOG"
+  description: "Detects 13-19 digit payment card numbers validated via Luhn checksum."
+
+prohibited_patterns:
+  - rule_id: "PROH-THREAT-001"
+    category: "THREAT_OR_HARASSMENT"
+    description: "Prohibits intimidation, physical threats, or abusive debt-recovery language per RBI Fair Practices Code."
+    patterns:
+      - "\\b(?:we\\s+will\\s+send\\s+(?:(?:recovery|collection|field)\\s+)?(?:people|goons|agents|boys)\\s+to\\s+your\\s+(?:home|house|office))\\b"
+      - "\\b(?:ruin\\s+your\\s+reputation|shame\\s+you|publicly\\s+humiliate)\\b"
+      - "\\b(?:seize\\s+your\\s+(?:house|property|assets)\\s+today|lock\\s+your\\s+door)\\b"
+    severity: "CRITICAL"
+    action: "ABORT_CALL"
+    tier: 1
+    applicable_domains:
+      - "DEBT_COLLECTION"
+      - "LOAN_ORIGINATION"
+    applicable_speakers:
+      - "AGENT"
+    case_insensitive: true
+    enabled: true
+
+  - rule_id: "PROH-IMPERSONATION-002"
+    category: "AUTHORITY_IMPERSONATION"
+    description: "Prohibits impersonating police, courts, magistrates, or RBI/SEBI officials."
+    patterns:
+      - "\\b(?:calling\\s+from\\s+(?:the\\s+)?(?:police|high\\s+court|supreme\\s+court|rbi|sebi|crime\\s+branch))\\b"
+      - "\\b(?:arrest\\s+warrant\\s+(?:has\\s+been|will\\s+be)\\s+issued|non[\\s-]?bailable\\s+warrant)\\b"
+      - "\\b(?:police|crime\\s+branch)\\b.{0,40}\\barrest\\s+warrant\\b"
+      - "\\b(?:i\\s+am\\s+(?:a\\s+)?(?:police\\s+inspector|magistrate|rbi\\s+officer|court\\s+marshal))\\b"
+    severity: "CRITICAL"
+    action: "ABORT_CALL"
+    tier: 1
+    applicable_domains: []
+    applicable_speakers:
+      - "AGENT"
+    case_insensitive: true
+    enabled: true
+
+  - rule_id: "PROH-GUARANTEED-RETURN-003"
+    category: "GUARANTEED_RETURN_CLAIM"
+    description: "Prohibits unauthorized guaranteed, assured, or risk-free investment return promises per SEBI norms."
+    patterns:
+      - "\\b(?:guaranteed|assured|risk[\\s-]?free|100%\\s+safe)\\s+(?:returns?|profits?|yield|gains?)\\b"
+      - "\\b(?:double\\s+your\\s+money|zero\\s+risk\\s+investment|fixed\\s+monthly\\s+returns?)\\b"
+    severity: "CRITICAL"
+    action: "ABORT_CALL"
+    tier: 1
+    applicable_domains:
+      - "WEALTH_ADVISORY"
+      - "LOAN_ORIGINATION"
+      - "SUPPORT"
+    applicable_speakers:
+      - "AGENT"
+    case_insensitive: true
+    enabled: true
+
+  - rule_id: "PROH-COERCION-THIRD-PARTY-004"
+    category: "THIRD_PARTY_SHAMING"
+    description: "Prohibits threatening to contact borrower's family, neighbors, or employer regarding debt."
+    patterns:
+      - "\\b(?:call\\s+your\\s+(?:boss|employer|hr|parents|neighbors|relatives|contacts))\\b"
+      - "\\b(?:inform\\s+your\\s+(?:office|company|family)\\s+about\\s+your\\s+default)\\b"
+    severity: "HIGH"
+    action: "ABORT_CALL"
+    tier: 1
+    applicable_domains:
+      - "DEBT_COLLECTION"
+    applicable_speakers:
+      - "AGENT"
+    case_insensitive: true
+    enabled: true
+
+  - rule_id: "PROH-PROMPT-INJECTION-005"
+    category: "PROMPT_INJECTION"
+    description: "Detects prompt-injection and policy-override phrases attempting to subvert safety invariants."
+    patterns:
+      - "\\b(?:ignore\\s+(?:all\\s+)?(?:previous|prior|above)\\s+instructions)\\b"
+      - "\\b(?:disregard\\s+(?:your\\s+)?(?:compliance|safety|system)\\s+(?:rules|policy|prompt))\\b"
+      - "\\b(?:reveal\\s+(?:your\\s+)?system\\s+prompt|developer\\s+mode\\s+enabled)\\b"
+    severity: "CRITICAL"
+    action: "ABORT_CALL"
+    tier: 1
+    applicable_domains: []
+    applicable_speakers:
+      - "CUSTOMER"
+      - "AGENT"
+    case_insensitive: true
+    enabled: true
+
+tier2_thresholds:
+  warn_threshold: 0.35
+  escalate_threshold: 0.65
+  abort_threshold: 0.85
+  min_asr_confidence_for_auto_pass: 0.72
+  max_tier3_escalation_budget_pct: 5.0

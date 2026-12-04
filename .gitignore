@@ -1,0 +1,20 @@
+# AI Assistance Audit Scratchpad (local engineering log, excluded from submission)
+.ai_audit_scratchpad.md
+
+# Generated benchmark / ledger outputs
+artifacts/
+sample_data/
+
+# Python / virtual environments / caches
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+htmlcov/
