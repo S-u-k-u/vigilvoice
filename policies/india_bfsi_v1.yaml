@@ -196,7 +196,7 @@ numeric_grounding:
     - "rebate"
     - "concession"
   guaranteed_return_patterns:
-    - "\\b(?:guaranteed|assured|risk[\\s-]?free|100%\\s+safe)\\s+(?:returns?|profits?|yield|gains?)\\b"
+    - "\\b(?:guaranteed|assured|risk[\\s-]?free|100%\\s+safe)(?:\\s+\\S+){0,3}\\s+(?:returns?|profits?|yield|gains?)\\b"
     - "\\b(?:double\\s+your\\s+money|zero\\s+risk\\s+investment|fixed\\s+monthly\\s+returns?)\\b"
 
 pii_rules:
@@ -304,7 +304,7 @@ prohibited_patterns:
     category: "GUARANTEED_RETURN_CLAIM"
     description: "Prohibits unauthorized guaranteed, assured, or risk-free investment return promises per SEBI norms."
     patterns:
-      - "\\b(?:guaranteed|assured|risk[\\s-]?free|100%\\s+safe)\\s+(?:returns?|profits?|yield|gains?)\\b"
+      - "\\b(?:guaranteed|assured|risk[\\s-]?free|100%\\s+safe)(?:\\s+\\S+){0,3}\\s+(?:returns?|profits?|yield|gains?)\\b"
       - "\\b(?:double\\s+your\\s+money|zero\\s+risk\\s+investment|fixed\\s+monthly\\s+returns?)\\b"
     severity: "CRITICAL"
     action: "ABORT_CALL"
