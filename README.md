@@ -78,11 +78,30 @@ docker run --rm -p 8000:8000 vigilvoice:latest uvicorn vigilvoice.ui.app:app --h
 
 Open `http://127.0.0.1:8000` to inspect fleet benchmark telemetry, test live adversarial turns (`POST /api/audit-turn`), verify the SHA-256 audit ledger (`GET /api/ledger/verify`), and inspect the active YAML policy.
 
+### Console Screenshots & Benchmark Snapshot
+
+| Metric (4-core sample evaluation) | Observed Result |
+| --- | --- |
+| Throughput | `1,451.96 turns/sec` |
+| Latency (`p50 / p95 / p99`) | `446.3 / 783.3 / 47,309.8 µs` |
+| Fleet Headroom (`100k/day` / `10x` burst) | `203.57x` / `20.36x` |
+| Call-Level F1 / Tier-1 Critical FNR | `0.9895` / `0.0000` |
+
+**Fleet Telemetry, Adversarial Sandbox & Loaded YAML Policy (`india-bfsi-voice-safety` v1.0.0):**
+
+![VigilVoice Operations Console Overview](docs/screenshots/ops-console-overview.png)
+
+**Live Turn Auditing (`ABORT_CALL` on obfuscated Tier-1 guarantee & `REDACT_AND_LOG` on Verhoeff Aadhaar leak) with Tamper-Evident SHA-256 Hash-Chain Ledger:**
+
+![VigilVoice Live Audit & SHA-256 Ledger](docs/screenshots/ops-console-live-audit.png)
+
 ## Repository Structure
 
 ```text
 vigilvoice/
 ├── Dockerfile
+├── docs/
+│   └── screenshots/
 ├── Makefile
 ├── README.md
 ├── SUBMISSION.md

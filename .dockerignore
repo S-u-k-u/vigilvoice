@@ -10,5 +10,6 @@ __pycache__/
 .ai_audit_scratchpad.md
 artifacts/
 sample_data/
+docs/
 dist/
 build/
