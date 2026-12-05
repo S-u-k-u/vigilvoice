@@ -2,7 +2,7 @@
 **Candidate Name:** Sukumaran Sakthevelan  
 **Institution & Roll Identifier:** Vellore Institute of Technology (VIT), Chennai | 23BCE1876  
 **GitHub Repository Link:** https://github.com/S-u-k-u/vigilvoice  
-**Target Commit Hash:** c79e02aca7ac3760d009dee951c309517a49c0b6
+**Target Commit Hash:** ec08ada93385dba721d7734ee3492c4b7ada9d97
 
 ## 1. Problem Definition
 Regulated Indian BFSI AI voice agents at 100,000+ daily calls face strict RBI calling hours (`08:00–19:00` IST), TRAI DND mandates, SEBI return bans, and DPDP PII rules. Sending every turn (~600,000 turns/day) to a frontier LLM breaches sub-50ms kill-switch SLAs, costs ~$900/day, and introduces numeric hallucinations. VigilVoice solves this offline via deterministic policy compilation, sub-millisecond invariant kernels, calibrated ML scoring, and cryptographic auditability.
